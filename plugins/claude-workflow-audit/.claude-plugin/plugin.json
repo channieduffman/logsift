@@ -1,0 +1,7 @@
+{
+  "name": "claude-workflow-audit",
+  "description": "Mine local Claude Code session logs with the bundled logsift CLI to find workflow inefficiencies and propose concrete CLAUDE.md edits.",
+  "version": "0.1.0",
+  "author": { "name": "Chandler Duffey" },
+  "repository": "https://github.com/channieduffman/logsift"
+}
