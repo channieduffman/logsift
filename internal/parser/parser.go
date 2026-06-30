@@ -22,7 +22,16 @@ var Debug bool
 // maxLineBytes bounds bufio.Scanner so very long JSONL lines don't error out.
 const maxLineBytes = 64 * 1024 * 1024
 
+// claudeProjectsDir returns the directory holding per-project JSONL logs.
+//
+// It mirrors Claude Code's own resolution: if CLAUDE_CONFIG_DIR is set, the
+// config dir (normally ~/.claude) is relocated there, so logs live under
+// $CLAUDE_CONFIG_DIR/projects. Otherwise it falls back to ~/.claude/projects,
+// and finally to a relative ".claude/projects" if the home dir is unknown.
 func claudeProjectsDir() string {
+	if cfg := os.Getenv("CLAUDE_CONFIG_DIR"); cfg != "" {
+		return filepath.Join(cfg, "projects")
+	}
 	home, err := os.UserHomeDir()
 	if err != nil {
 		return filepath.Join(".claude", "projects")

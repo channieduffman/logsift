@@ -32,8 +32,8 @@ var rootCmd = &cobra.Command{
 	Short: "Parse and analyze Claude Code chat logs",
 	Long: `logsift - Parse and analyze Claude Code chat logs
 
-Reads Claude Code's local JSONL conversation logs (~/.claude/projects/**/*.jsonl).
-No network calls.
+Reads Claude Code's local JSONL conversation logs (~/.claude/projects/**/*.jsonl,
+or $CLAUDE_CONFIG_DIR/projects when that env var is set). No network calls.
 
 Session Identifier:
   Sessions can be referenced by their full UUID or by their 1-based index

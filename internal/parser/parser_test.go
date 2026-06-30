@@ -2,6 +2,8 @@ package parser
 
 import (
 	"encoding/json"
+	"os"
+	"path/filepath"
 	"testing"
 )
 
@@ -12,6 +14,32 @@ import (
 func TestGetProjectKey(t *testing.T) {
 	got := GetProjectKey("/Users/chandler.duffey/Develop/experiments/logsift")
 	want := "-Users-chandler-duffey-Develop-experiments-logsift"
+	if got != want {
+		t.Fatalf("got %q, want %q", got, want)
+	}
+}
+
+// TestClaudeProjectsDir_ConfigDirOverride verifies CLAUDE_CONFIG_DIR relocates
+// the projects dir, matching Claude Code's own resolution.
+func TestClaudeProjectsDir_ConfigDirOverride(t *testing.T) {
+	t.Setenv("CLAUDE_CONFIG_DIR", "/custom/cfg")
+	got := claudeProjectsDir()
+	want := filepath.Join("/custom/cfg", "projects")
+	if got != want {
+		t.Fatalf("got %q, want %q", got, want)
+	}
+}
+
+// TestClaudeProjectsDir_HomeFallback verifies the default is ~/.claude/projects
+// when CLAUDE_CONFIG_DIR is unset.
+func TestClaudeProjectsDir_HomeFallback(t *testing.T) {
+	t.Setenv("CLAUDE_CONFIG_DIR", "")
+	home, err := os.UserHomeDir()
+	if err != nil {
+		t.Skip("no home dir")
+	}
+	got := claudeProjectsDir()
+	want := filepath.Join(home, ".claude", "projects")
 	if got != want {
 		t.Fatalf("got %q, want %q", got, want)
 	}
