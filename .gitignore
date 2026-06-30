@@ -1,0 +1,23 @@
+# Compiled binary (build output) and cross-compile artifacts
+/logsift
+/logsift-*
+
+# Test binary, built with `go test -c`
+*.test
+
+# Output of `go tool cover`
+*.out
+coverage.*
+
+# Go workspace file
+go.work
+go.work.sum
+
+# Dependency directories
+vendor/
+
+# Editor / OS cruft
+.DS_Store
+*.swp
+.idea/
+.vscode/
