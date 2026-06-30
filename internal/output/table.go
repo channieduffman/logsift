@@ -62,6 +62,8 @@ func (TableFormatter) WriteSession(s *model.SessionSummary) {
 	fmt.Printf("Modified:   %s\n", timeOr(s.Modified, "2006-01-02 15:04:05"))
 	fmt.Printf("Messages:   %d user, %d assistant\n", s.UserMessageCount, s.AssistantMessageCount)
 	fmt.Printf("Tool uses:  %d\n", s.ToolUseCount)
+	fmt.Printf("Tokens:     %d in, %d out, %d cache-read\n",
+		s.InputTokens, s.OutputTokens, s.CacheReadInputTokens)
 	fmt.Printf("Size:       %s\n", formatBytes(s.FileSizeBytes))
 	fmt.Printf("Prompt:     %s\n", strOr(s.FirstPrompt, "-"))
 }
@@ -149,6 +151,19 @@ func (TableFormatter) WriteToolStats(stats []model.ToolStat, sessionCount int) {
 		total += s.Count
 	}
 	fmt.Printf("\n%d total tool uses across %d session(s)\n", total, sessionCount)
+}
+
+func (TableFormatter) WriteCommandStats(stats []model.CommandStat, sessionCount int) {
+	if len(stats) == 0 {
+		fmt.Println("No tool inputs found.")
+		return
+	}
+	fmt.Printf("%-6s %-10s %s\n", "Count", "Tool", "Input")
+	fmt.Println(strings.Repeat("-", 120))
+	for _, s := range stats {
+		fmt.Printf("%-6d %-10s %s\n", s.Count, s.Tool, truncate(strings.ReplaceAll(s.Input, "\n", " "), 100))
+	}
+	fmt.Printf("\n%d distinct (tool, input) pairs across %d session(s)\n", len(stats), sessionCount)
 }
 
 // truncate shortens s to maxLen runes, appending "..." when cut.

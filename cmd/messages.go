@@ -22,6 +22,6 @@ func runSessionsMessages(_ *cobra.Command, args []string) error {
 	if errMsg != "" {
 		return fail(errMsg)
 	}
-	output.Create(flagFormat).WriteMessages(parser.ParseMessages(path, false), "")
+	output.Create(flagFormat).WriteMessages(parser.ParseMessages(path, false, false), "")
 	return nil
 }

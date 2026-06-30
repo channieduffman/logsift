@@ -1,0 +1,12 @@
+[
+  {
+    "tool": "Bash",
+    "input": "go build ./...",
+    "count": 4
+  },
+  {
+    "tool": "Read",
+    "input": "/Users/test/proj/main.go",
+    "count": 2
+  }
+]

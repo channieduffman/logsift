@@ -9,6 +9,10 @@
     "assistantMessageCount": 5,
     "toolUseCount": 12,
     "fileSizeBytes": 2048,
-    "projectPath": "/Users/test/proj"
+    "projectPath": "/Users/test/proj",
+    "inputTokens": 1500,
+    "outputTokens": 420,
+    "cacheReadInputTokens": 8000,
+    "cacheCreationInputTokens": 300
   }
 ]

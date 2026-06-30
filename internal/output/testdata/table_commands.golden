@@ -1,0 +1,6 @@
+Count  Tool       Input
+------------------------------------------------------------------------------------------------------------------------
+4      Bash       go build ./...
+2      Read       /Users/test/proj/main.go
+
+2 distinct (tool, input) pairs across 3 session(s)
