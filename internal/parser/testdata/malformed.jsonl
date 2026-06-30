@@ -1,0 +1,5 @@
+{"type":"user","message":{"role":"user","content":"valid line one"}}
+this is not valid json at all
+{"type":"user","message":{"role":"user","content":"valid line two"}}
+
+{"type":"assistant","message":{"role":"assistant","content":[{"type":"text","text":"assistant reply"}]}}

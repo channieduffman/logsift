@@ -1,0 +1,25 @@
+[
+  {
+    "role": "user",
+    "content": "Hello there",
+    "timestamp": "2026-01-15T10:00:00Z",
+    "model": null,
+    "toolUses": []
+  },
+  {
+    "role": "assistant",
+    "content": "On it",
+    "timestamp": "2026-01-15T10:00:05Z",
+    "model": "claude-opus-4-8",
+    "toolUses": [
+      {
+        "name": "Read",
+        "input": null
+      },
+      {
+        "name": "Edit",
+        "input": null
+      }
+    ]
+  }
+]
