@@ -1,0 +1,11 @@
+{
+  "name": "logsift-tools",
+  "owner": { "name": "Chandler Duffey" },
+  "plugins": [
+    {
+      "name": "claude-workflow-audit",
+      "source": "./plugins/claude-workflow-audit",
+      "description": "Audit your Claude Code sessions for workflow inefficiencies and get proposed CLAUDE.md edits. Ships the logsift CLI in bin/."
+    }
+  ]
+}
