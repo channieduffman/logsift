@@ -1,4 +1,4 @@
 {"type":"user","gitBranch":"main","timestamp":"2026-01-15T10:00:00Z","cwd":"/Users/test/proj","message":{"role":"user","content":"Hello, fix the bug"}}
-{"type":"assistant","timestamp":"2026-01-15T10:00:05Z","message":{"role":"assistant","model":"claude-opus-4-8","content":[{"type":"text","text":"I'll look into it"},{"type":"tool_use","name":"Read"},{"type":"tool_use","name":"Edit"}]}}
+{"type":"assistant","timestamp":"2026-01-15T10:00:05Z","message":{"role":"assistant","model":"claude-opus-4-8","usage":{"input_tokens":100,"output_tokens":20,"cache_read_input_tokens":50,"cache_creation_input_tokens":10},"content":[{"type":"text","text":"I'll look into it"},{"type":"tool_use","name":"Read","input":{"file_path":"/Users/test/proj/main.go"}},{"type":"tool_use","name":"Edit","input":{"file_path":"/Users/test/proj/main.go","old_string":"a","new_string":"b"}}]}}
 {"type":"user","timestamp":"2026-01-15T10:00:10Z","message":{"role":"user","content":[{"type":"tool_result","content":"file contents here"}]}}
 {"type":"summary","summary":"ignored snapshot line"}

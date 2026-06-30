@@ -59,6 +59,9 @@ internal/
 
 ## Build
 
+**Prerequisite:** the Go toolchain is not on `PATH` on this machine — it lives at
+`/usr/local/go/bin`. Prepend it before building: `export PATH="$PATH:/usr/local/go/bin"`.
+
 ```bash
 # Dev
 go build ./...

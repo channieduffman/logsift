@@ -73,7 +73,19 @@ func sampleSessions() []model.SessionSummary {
 		ToolUseCount:          12,
 		FileSizeBytes:         2048,
 		ProjectPath:           "/Users/test/proj",
+
+		InputTokens:              1500,
+		OutputTokens:             420,
+		CacheReadInputTokens:     8000,
+		CacheCreationInputTokens: 300,
 	}}
+}
+
+func sampleCommandStats() []model.CommandStat {
+	return []model.CommandStat{
+		{Tool: "Bash", Input: "go build ./...", Count: 4},
+		{Tool: "Read", Input: "/Users/test/proj/main.go", Count: 2},
+	}
 }
 
 func sampleMessages() []model.SessionMessage {
@@ -119,6 +131,8 @@ func TestGolden(t *testing.T) {
 		{"table_search_empty.golden", func() { tbl.WriteSearchResults(nil, "needle") }},
 		{"table_tools.golden", func() { tbl.WriteToolStats(sampleToolStats(), 3) }},
 		{"table_tools_empty.golden", func() { tbl.WriteToolStats(nil, 0) }},
+		{"table_commands.golden", func() { tbl.WriteCommandStats(sampleCommandStats(), 3) }},
+		{"table_commands_empty.golden", func() { tbl.WriteCommandStats(nil, 0) }},
 
 		{"json_sessions.golden", func() { js.WriteSessions(sampleSessions()) }},
 		{"json_sessions_empty.golden", func() { js.WriteSessions(nil) }},
@@ -130,6 +144,8 @@ func TestGolden(t *testing.T) {
 		{"json_search_empty.golden", func() { js.WriteSearchResults(nil, "needle") }},
 		{"json_tools.golden", func() { js.WriteToolStats(sampleToolStats(), 3) }},
 		{"json_tools_empty.golden", func() { js.WriteToolStats(nil, 0) }},
+		{"json_commands.golden", func() { js.WriteCommandStats(sampleCommandStats(), 3) }},
+		{"json_commands_empty.golden", func() { js.WriteCommandStats(nil, 0) }},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

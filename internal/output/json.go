@@ -44,6 +44,13 @@ func (JSONFormatter) WriteToolStats(stats []model.ToolStat, _ int) {
 	printJSON(stats)
 }
 
+func (JSONFormatter) WriteCommandStats(stats []model.CommandStat, _ int) {
+	if stats == nil {
+		stats = []model.CommandStat{}
+	}
+	printJSON(stats)
+}
+
 func printJSON(v any) {
 	b, err := json.MarshalIndent(v, "", "  ")
 	if err != nil {

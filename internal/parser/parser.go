@@ -166,6 +166,12 @@ func ParseSummary(jsonlPath string) *model.SessionSummary {
 			if entry.Message.Content != nil {
 				s.ToolUseCount += countToolUses(entry.Message.Content)
 			}
+			if u := entry.Message.Usage; u != nil {
+				s.InputTokens += u.InputTokens
+				s.OutputTokens += u.OutputTokens
+				s.CacheReadInputTokens += u.CacheReadInputTokens
+				s.CacheCreationInputTokens += u.CacheCreationInputTokens
+			}
 		}
 	})
 	if err != nil {
@@ -179,13 +185,19 @@ func ParseSummary(jsonlPath string) *model.SessionSummary {
 }
 
 // ParseMessages renders the messages in a session. With userOnly, assistant
-// messages are skipped (used by `sessions prompts`).
-func ParseMessages(jsonlPath string, userOnly bool) []model.SessionMessage {
+// messages are skipped (used by `sessions prompts`). With genuine, user entries
+// that are not human input -- tool_results, hook/meta entries, and slash-command
+// wrappers -- are also skipped (see isGenuineUserEntry); genuine has no effect on
+// assistant messages.
+func ParseMessages(jsonlPath string, userOnly, genuine bool) []model.SessionMessage {
 	var messages []model.SessionMessage
 
 	_ = eachLine(jsonlPath, func(entry *model.JsonlEntry) {
 		switch {
 		case entry.Type != nil && *entry.Type == "user" && entry.Message != nil && entry.Message.Content != nil:
+			if genuine && !isGenuineUserEntry(entry) {
+				break
+			}
 			if text := extractText(entry.Message.Content); text != "" {
 				messages = append(messages, model.SessionMessage{
 					Role:      "user",
@@ -318,6 +330,62 @@ func extractText(raw json.RawMessage) string {
 	return ""
 }
 
+// genuinePrefixes are wrapper-text prefixes that mark a user entry as harness- or
+// command-generated rather than typed prose. Such entries are technically
+// user-initiated but carry no human message worth analyzing.
+var genuinePrefixes = []string{
+	"<command-name>", "<command-message>", "<command-args>",
+	"<bash-input>", "<bash-stdout>", "<bash-stderr>",
+	"<local-command", "<system-reminder>", "<task-notification>",
+	"<user-prompt-submit-hook>", "<post-tool-use-hook>",
+}
+
+// isGenuineUserEntry reports whether a type=="user" entry is a message a human
+// actually typed. Claude Code stores tool_results, slash-command invocations, and
+// hook/meta output all with type=="user", so `sessions prompts` otherwise mixes
+// them into the prompt stream. Excludes: entries delivering a tool result
+// (toolUseResult set, or content carrying a tool_result block), harness meta
+// entries (isMeta), and command/hook wrapper text.
+func isGenuineUserEntry(entry *model.JsonlEntry) bool {
+	if entry.ToolUseResult != nil {
+		return false
+	}
+	if entry.IsMeta != nil && *entry.IsMeta {
+		return false
+	}
+	if entry.Message == nil || entry.Message.Content == nil {
+		return false
+	}
+	if contentHasToolResult(entry.Message.Content) {
+		return false
+	}
+	text := strings.TrimSpace(extractText(entry.Message.Content))
+	if text == "" {
+		return false
+	}
+	for _, p := range genuinePrefixes {
+		if strings.HasPrefix(text, p) {
+			return false
+		}
+	}
+	return true
+}
+
+// contentHasToolResult reports whether an array-form content payload contains a
+// tool_result block. String content (a plain user message) returns false.
+func contentHasToolResult(raw json.RawMessage) bool {
+	var blocks []model.ContentBlock
+	if err := json.Unmarshal(raw, &blocks); err != nil {
+		return false
+	}
+	for _, b := range blocks {
+		if b.Type == "tool_result" {
+			return true
+		}
+	}
+	return false
+}
+
 // countToolUses counts top-level tool_use blocks. tool_use never nests inside
 // tool_result, so no recursion is needed (SPEC Gap 1).
 func countToolUses(raw json.RawMessage) int {
@@ -348,10 +416,39 @@ func extractToolUses(raw json.RawMessage) []model.ToolUse {
 			if name == "" {
 				name = "unknown"
 			}
-			uses = append(uses, model.ToolUse{Name: name})
+			uses = append(uses, model.ToolUse{Name: name, Input: salientInput(name, b.Input)})
 		}
 	}
 	return uses
+}
+
+// salientInput extracts the single informative argument from a tool_use input,
+// keeping the exposed slice small (raw inputs can be many KB of file contents).
+// Returns nil for tools whose arguments carry no useful workflow signal.
+func salientInput(name string, raw json.RawMessage) *string {
+	if len(raw) == 0 {
+		return nil
+	}
+	var key string
+	switch name {
+	case "Bash":
+		key = "command"
+	case "Read", "Edit", "MultiEdit", "Write", "NotebookEdit":
+		key = "file_path"
+	case "Grep", "Glob":
+		key = "pattern"
+	default:
+		return nil
+	}
+	var m map[string]json.RawMessage
+	if err := json.Unmarshal(raw, &m); err != nil {
+		return nil
+	}
+	var v string
+	if err := json.Unmarshal(m[key], &v); err != nil || v == "" {
+		return nil
+	}
+	return &v
 }
 
 func parseTimestampFrom(entry *model.JsonlEntry) *time.Time {

@@ -38,6 +38,52 @@ func TestParseSummary(t *testing.T) {
 	if s.Created == nil || !s.Created.Equal(wantCreated) {
 		t.Errorf("Created = %v, want %v", s.Created, wantCreated)
 	}
+	// message.usage summed across assistant turns (one assistant turn here).
+	if s.InputTokens != 100 || s.OutputTokens != 20 ||
+		s.CacheReadInputTokens != 50 || s.CacheCreationInputTokens != 10 {
+		t.Errorf("tokens = in %d/out %d/cr %d/cc %d, want 100/20/50/10",
+			s.InputTokens, s.OutputTokens, s.CacheReadInputTokens, s.CacheCreationInputTokens)
+	}
+}
+
+func TestSalientInput(t *testing.T) {
+	cases := []struct {
+		name, raw string
+		want      string // "" means nil expected
+	}{
+		{"Bash", `{"command":"go build ./...","description":"build"}`, "go build ./..."},
+		{"Read", `{"file_path":"/p/main.go","limit":50}`, "/p/main.go"},
+		{"Edit", `{"file_path":"/p/x.go","old_string":"a","new_string":"b"}`, "/p/x.go"},
+		{"Grep", `{"pattern":"func main","path":"."}`, "func main"},
+		{"AskUserQuestion", `{"questions":[]}`, ""}, // not a sliced tool
+		{"Bash", ``, ""}, // missing input
+	}
+	for _, c := range cases {
+		got := salientInput(c.name, []byte(c.raw))
+		if c.want == "" {
+			if got != nil {
+				t.Errorf("salientInput(%s,%s) = %q, want nil", c.name, c.raw, *got)
+			}
+			continue
+		}
+		if got == nil || *got != c.want {
+			t.Errorf("salientInput(%s,%s) = %v, want %q", c.name, c.raw, got, c.want)
+		}
+	}
+}
+
+func TestParseMessagesPopulatesToolInput(t *testing.T) {
+	msgs := ParseMessages(tdata("basic.jsonl"), false, false)
+	// msgs[1] is the assistant turn with Read + Edit, both on /Users/test/proj/main.go.
+	tus := msgs[1].ToolUses
+	if len(tus) != 2 {
+		t.Fatalf("got %d tool uses, want 2", len(tus))
+	}
+	for _, tu := range tus {
+		if tu.Input == nil || *tu.Input != "/Users/test/proj/main.go" {
+			t.Errorf("%s input = %v, want /Users/test/proj/main.go", tu.Name, tu.Input)
+		}
+	}
 }
 
 func TestParseSummaryEmpty(t *testing.T) {
@@ -66,7 +112,7 @@ func TestParseSummaryMalformedLinesSkipped(t *testing.T) {
 }
 
 func TestParseMessages(t *testing.T) {
-	msgs := ParseMessages(tdata("basic.jsonl"), false)
+	msgs := ParseMessages(tdata("basic.jsonl"), false, false)
 	if len(msgs) != 3 {
 		t.Fatalf("got %d messages, want 3", len(msgs))
 	}
@@ -89,7 +135,7 @@ func TestParseMessages(t *testing.T) {
 }
 
 func TestParseMessagesUserOnly(t *testing.T) {
-	msgs := ParseMessages(tdata("basic.jsonl"), true)
+	msgs := ParseMessages(tdata("basic.jsonl"), true, false)
 	if len(msgs) != 2 {
 		t.Fatalf("got %d, want 2 user messages", len(msgs))
 	}
@@ -97,6 +143,18 @@ func TestParseMessagesUserOnly(t *testing.T) {
 		if m.Role != "user" {
 			t.Errorf("non-user message in userOnly output: %+v", m)
 		}
+	}
+}
+
+func TestParseMessagesGenuine(t *testing.T) {
+	// basic.jsonl has 2 user entries: a typed prompt and a tool_result (msg[2]
+	// in TestParseMessages). --genuine must drop the tool_result.
+	msgs := ParseMessages(tdata("basic.jsonl"), true, true)
+	if len(msgs) != 1 {
+		t.Fatalf("genuine: got %d, want 1 human prompt", len(msgs))
+	}
+	if msgs[0].Content != "Hello, fix the bug" {
+		t.Errorf("genuine msg[0] = %+v, want the typed prompt", msgs[0])
 	}
 }
 

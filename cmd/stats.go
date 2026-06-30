@@ -41,7 +41,7 @@ func runSessionsTools(_ *cobra.Command, args []string) error {
 	var order []string
 	for _, s := range sessions {
 		path := filepath.Join(dir, s.SessionId+".jsonl")
-		for _, msg := range parser.ParseMessages(path, false) {
+		for _, msg := range parser.ParseMessages(path, false, false) {
 			for _, t := range msg.ToolUses {
 				if _, seen := counts[t.Name]; !seen {
 					order = append(order, t.Name)

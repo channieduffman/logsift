@@ -14,6 +14,7 @@ type Formatter interface {
 	WriteMessages(messages []model.SessionMessage, sessionID string)
 	WriteSearchResults(results []model.SearchResult, query string)
 	WriteToolStats(stats []model.ToolStat, sessionCount int)
+	WriteCommandStats(stats []model.CommandStat, sessionCount int)
 }
 
 // Create returns a formatter for the given format name. Unknown formats fall
